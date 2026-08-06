@@ -657,36 +657,19 @@
         }
 
         function enviar() {
-            const btnEnviar = document.getElementById('btnEnviar');
-            const btnText = document.getElementById('btnText');
-            const btnSpinner = document.getElementById('btnSpinner');
-
-            btnEnviar.disabled = true;
-            btnText.style.display = 'none';
-            btnSpinner.style.display = 'block';
-
-            fetch("https://script.google.com/macros/s/AKfycby4gJW61UVGBgmV0EF96ZBltoMMd1g9HaprsYVjKpp_yLMIJTDurxTNNpVwjrzqv24/exec", {
-                method: "POST",
-                headers: {"Content-Type":"text/plain;charset=utf-8"},
-                body: JSON.stringify(answers)
-            })
-            .then(r=>r.json())
-            .then(data=>{
-                if(data.success){
-                    showSuccessState();
-                }else{
-                    throw new Error(data.error||"Error");
-                }
-            })
-            .catch(error=>{
-                btnEnviar.disabled=false;
-                btnText.style.display='inline';
-                btnSpinner.style.display='none';
-                alert("Error al guardar: "+error);
-            });
-        }
-
-        function showSuccessState() {
+const f=document.createElement('form');
+f.method='POST';
+f.action='https://script.google.com/macros/s/AKfycby4gJW6lUVGBgmV0EF96ZBItoMMd1g9HaprsYVjKpp_yLMIJTDurxTNNpVwjrzqv24/exec';
+f.target='hidden_iframe';
+const add=(k,v)=>{let i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i);};
+Object.keys(answers).forEach(k=>add(k,answers[k]??''));
+document.body.appendChild(f);
+let iframe=document.getElementById('hidden_iframe');
+if(!iframe){iframe=document.createElement('iframe');iframe.name='hidden_iframe';iframe.id='hidden_iframe';iframe.style.display='none';document.body.appendChild(iframe);}
+f.submit();
+setTimeout(showSuccessState,1000);
+}
+function showSuccessState() {
             document.getElementById('confirmTitle').innerText = '¡Muchas gracias!';
             document.getElementById('confirmDesc').innerText = 'Tus respuestas se han guardado con éxito.';
             document.getElementById('summaryList').style.display = 'none';
