@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Encuesta de Satisfacción</title>
+
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0284c7;
+            --btn-bg: #1e293b;
+            --btn-border: #334155;
+            --btn-selected-bg: #38bdf8;
+            --btn-selected-text: #0f172a;
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100vh;
+            height: 100dvh;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+
+        /* Layout Pantalla Completa */
+        .app-viewport {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: calc(24px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom)) 28px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Indicadores tipo Instagram Minimalistas */
+        .instagram-progress {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-segment {
+            height: 3px;
+            background-color: var(--btn-bg);
+            flex: 1;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent);
+            transition: width var(--transition-speed) ease;
+        }
+
+        .progress-bar-segment.active .progress-bar-fill,
+        .progress-bar-segment.completed .progress-bar-fill {
+            width: 100%;
+        }
+
+        /* Área Principal de Preguntas */
+        .question-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .step {
+            display: none;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity var(--transition-speed) cubic-bezier(0.16, 1, 0.3, 1), transform var(--transition-speed) cubic-bezier(0.16, 1, 0.3, 1);
+            width: 100%;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .step.active {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .step.exit {
+            opacity: 0;
+            transform: translateY(-15px);
+        }
+
+        .question-number {
+            font-size: 0.85rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .question-title {
+            font-size: 1.5rem;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            margin-bottom: 32px;
+            line-height: 1.35;
+            color: var(--text-primary);
+        }
+
+        /* Botones Numéricos Modernos */
+        .rating-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+
+        .btn-number {
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            border-radius: 8px;
+            padding: 20px 0;
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            outline: none;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-number:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-number.selected {
+            background: var(--btn-selected-bg);
+            color: var(--btn-selected-text);
+            border-color: var(--btn-selected-bg);
+            font-weight: 700;
+        }
+
+        /* Botones de Alternativas Verticales */
+        .options-vertical {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .btn-option {
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            border-radius: 8px;
+            padding: 18px 24px;
+            font-size: 1.05rem;
+            font-weight: 400;
+            text-align: left;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            outline: none;
+            width: 100%;
+            line-height: 1.4;
+        }
+
+        .btn-option:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-option.selected {
+            background: var(--btn-selected-bg);
+            color: var(--btn-selected-text);
+            border-color: var(--btn-selected-bg);
+            font-weight: 600;
+        }
+
+        /* Controles Inferiores */
+        .nav-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 16px;
+            flex-shrink: 0;
+        }
+
+        .btn-nav {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: color var(--transition-speed) ease;
+        }
+
+        .btn-nav:hover:not(:disabled) {
+            color: var(--text-primary);
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+
+        .step-indicator {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+
+        .btn-submit {
+            background: var(--accent);
+            color: var(--btn-selected-text);
+            border: none;
+            border-radius: 8px;
+            padding: 18px 24px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background var(--transition-speed) ease;
+        }
+
+        .btn-submit:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Pantalla de Confirmación */
+        .confirmation-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+        }
+
+        .confirmation-title {
+            font-size: 1.75rem;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .confirmation-subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-bottom: 24px;
+        }
+
+        .summary-list {
+            width: 100%;
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--btn-border);
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-item span:first-child {
+            color: var(--text-secondary);
+        }
+
+        .summary-item span:last-child {
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .spinner {
+            display: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid rgba(15, 23, 42, 0.2);
+            border-radius: 50%;
+            border-top-color: var(--btn-selected-text);
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsividad en Teléfonos */
+        @media (max-width: 600px) {
+            .app-viewport {
+                padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)) 20px;
+            }
+
+            .question-title {
+                font-size: 1.25rem;
+                margin-bottom: 24px;
+            }
+
+            .btn-number {
+                padding: 16px 0;
+                font-size: 1.1rem;
+            }
+
+            .btn-option {
+                padding: 16px 20px;
+                font-size: 0.95rem;
+            }
+
+            .rating-grid {
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-viewport">
+        <!-- Indicadores de Avance -->
+        <div class="instagram-progress" id="progressContainer"></div>
+
+        <!-- Preguntas -->
+        <div class="question-container">
+
+            <div class="step active" data-step="1" data-id="acreditacion">
+                <div class="question-number">01 / 09</div>
+                <div class="question-title">¿Cómo evaluarías el proceso de acreditación?</div>
+                <div class="rating-grid">
+                    <button type="button" class="btn-number" onclick="selectOption(this, '1')">1</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '2')">2</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '3')">3</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '4')">4</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '5')">5</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '6')">6</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '7')">7</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '8')">8</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '9')">9</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '10')">10</button>
+                </div>
+            </div>
+
+            <div class="step" data-step="2" data-id="lugar">
+                <div class="question-number">02 / 09</div>
+                <div class="question-title">¿Cómo evalúas el lugar donde se realizó el evento?</div>
+                <div class="rating-grid">
+                    <button type="button" class="btn-number" onclick="selectOption(this, '1')">1</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '2')">2</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '3')">3</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '4')">4</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '5')">5</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '6')">6</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '7')">7</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '8')">8</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '9')">9</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '10')">10</button>
+                </div>
+            </div>
+
+            <div class="step" data-step="3" data-id="alimentacion">
+                <div class="question-number">03 / 09</div>
+                <div class="question-title">¿Qué te pareció el servicio de alimentación?</div>
+                <div class="rating-grid">
+                    <button type="button" class="btn-number" onclick="selectOption(this, '1')">1</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '2')">2</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '3')">3</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '4')">4</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '5')">5</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '6')">6</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '7')">7</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '8')">8</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '9')">9</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '10')">10</button>
+                </div>
+            </div>
+
+            <div class="step" data-step="4" data-id="volver">
+                <div class="question-number">04 / 09</div>
+                <div class="question-title">¿Es probable que vuelvas a asistir a un evento similar?</div>
+                <div class="rating-grid">
+                    <button type="button" class="btn-number" onclick="selectOption(this, '1')">1</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '2')">2</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '3')">3</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '4')">4</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '5')">5</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '6')">6</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '7')">7</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '8')">8</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '9')">9</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '10')">10</button>
+                </div>
+            </div>
+
+            <div class="step" data-step="5" data-id="recomendar">
+                <div class="question-number">05 / 09</div>
+                <div class="question-title">¿Recomendarías esta experiencia a un colega?</div>
+                <div class="rating-grid">
+                    <button type="button" class="btn-number" onclick="selectOption(this, '1')">1</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '2')">2</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '3')">3</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '4')">4</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '5')">5</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '6')">6</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '7')">7</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '8')">8</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '9')">9</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '10')">10</button>
+                </div>
+            </div>
+
+            <div class="step" data-step="6" data-id="organizacion">
+                <div class="question-number">06 / 09</div>
+                <div class="question-title">¿Cómo calificarías la organización general del evento?</div>
+                <div class="rating-grid">
+                    <button type="button" class="btn-number" onclick="selectOption(this, '1')">1</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '2')">2</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '3')">3</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '4')">4</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '5')">5</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '6')">6</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '7')">7</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '8')">8</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '9')">9</button>
+                    <button type="button" class="btn-number" onclick="selectOption(this, '10')">10</button>
+                </div>
+            </div>
+
+            <div class="step" data-step="7" data-id="medio">
+                <div class="question-number">07 / 09</div>
+                <div class="question-title">¿Cómo te enteraste del evento?</div>
+                <div class="options-vertical">
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'A')">A - Transfer BDF</button>
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'B')">B - Plataformas Digitales DÑ</button>
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'C')">C - Vendedor DÑ</button>
+                </div>
+            </div>
+
+            <div class="step" data-step="8" data-id="relevancia">
+                <div class="question-number">08 / 09</div>
+                <div class="question-title">¿Los productos presentados fueron relevantes para la decisión de compra?</div>
+                <div class="options-vertical">
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'A')">A - Poco relevante</button>
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'B')">B - Medianamente relevante</button>
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'C')">C - Muy relevante</button>
+                </div>
+            </div>
+
+            <div class="step" data-step="9" data-id="sensacion">
+                <div class="question-number">09 / 09</div>
+                <div class="question-title">¿Con qué sensación te vas de esta experiencia?</div>
+                <div class="options-vertical">
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'A')">A - Tal como llegué</button>
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'B')">B - Esperando el siguiente evento</button>
+                    <button type="button" class="btn-option" onclick="selectOption(this, 'C')">C - No volvería a participar</button>
+                </div>
+            </div>
+
+            <!-- Confirmación -->
+            <div class="step" data-step="10" id="stepConfirmation">
+                <div class="confirmation-screen">
+                    <h2 class="confirmation-title" id="confirmTitle">Confirmación de Respuestas</h2>
+                    <p class="confirmation-subtitle" id="confirmDesc">Verifica tu información antes de realizar el envío definitivo.</p>
+
+                    <div class="summary-list" id="summaryList"></div>
+
+                    <button type="button" class="btn-submit" id="btnEnviar" onclick="enviar()">
+                        <span id="btnText">Enviar respuestas</span>
+                        <div class="spinner" id="btnSpinner"></div>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Navegación Inferior -->
+        <div class="nav-controls" id="navControls">
+            <button type="button" class="btn-nav" id="btnAnterior" onclick="previousStep()" disabled>
+                &#8592; Anterior
+            </button>
+            <span class="step-indicator" id="stepIndicator">1 / 9</span>
+        </div>
+    </div>
+
+    <script>
+        const totalQuestions = 9;
+        let currentStep = 1;
+        const answers = {
+            acreditacion: null,
+            lugar: null,
+            alimentacion: null,
+            volver: null,
+            recomendar: null,
+            organizacion: null,
+            medio: null,
+            relevancia: null,
+            sensacion: null
+        };
+
+        function initProgressBars() {
+            const container = document.getElementById('progressContainer');
+            container.innerHTML = '';
+            for (let i = 1; i <= totalQuestions; i++) {
+                const segment = document.createElement('div');
+                segment.className = 'progress-bar-segment' + (i === 1 ? ' active' : '');
+                segment.id = 'bar-' + i;
+                const fill = document.createElement('div');
+                fill.className = 'progress-bar-fill';
+                segment.appendChild(fill);
+                container.appendChild(segment);
+            }
+        }
+
+        function updateProgressBars() {
+            for (let i = 1; i <= totalQuestions; i++) {
+                const bar = document.getElementById('bar-' + i);
+                if (!bar) continue;
+                bar.classList.remove('active', 'completed');
+                if (i < currentStep) {
+                    bar.classList.add('completed');
+                } else if (i === currentStep) {
+                    bar.classList.add('active');
+                }
+            }
+        }
+
+        function selectOption(button, value) {
+            const currentStepEl = document.querySelector(`.step[data-step="${currentStep}"]`);
+            const fieldId = currentStepEl.getAttribute('data-id');
+
+            answers[fieldId] = value;
+
+            const buttons = currentStepEl.querySelectorAll('button');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            button.classList.add('selected');
+
+            setTimeout(() => {
+                nextStep();
+            }, 220);
+        }
+
+        function nextStep() {
+            if (currentStep <= totalQuestions) {
+                const currentEl = document.querySelector(`.step[data-step="${currentStep}"]`);
+                currentEl.classList.add('exit');
+
+                setTimeout(() => {
+                    currentEl.classList.remove('active', 'exit');
+                    currentStep++;
+                    showStep(currentStep);
+                }, 200);
+            }
+        }
+
+        function previousStep() {
+            if (currentStep > 1) {
+                const currentEl = document.querySelector(`.step[data-step="${currentStep}"]`);
+                currentEl.classList.remove('active');
+                currentStep--;
+                showStep(currentStep);
+            }
+        }
+
+        function showStep(stepNumber) {
+            const nextEl = document.querySelector(`.step[data-step="${stepNumber}"]`);
+            if (nextEl) {
+                nextEl.classList.add('active');
+            }
+
+            const btnAnterior = document.getElementById('btnAnterior');
+            const stepIndicator = document.getElementById('stepIndicator');
+            const navControls = document.getElementById('navControls');
+
+            if (stepNumber <= totalQuestions) {
+                navControls.style.display = 'flex';
+                btnAnterior.disabled = (stepNumber === 1);
+                stepIndicator.innerText = `${stepNumber} / ${totalQuestions}`;
+            } else {
+                navControls.style.display = 'none';
+                renderSummary();
+            }
+
+            updateProgressBars();
+        }
+
+        function renderSummary() {
+            const summaryList = document.getElementById('summaryList');
+            const labels = {
+                acreditacion: "1. Acreditación",
+                lugar: "2. Lugar",
+                alimentacion: "3. Alimentación",
+                volver: "4. Volver a asistir",
+                recomendar: "5. Recomendar",
+                organizacion: "6. Organización",
+                medio: "7. Medio",
+                relevancia: "8. Relevancia",
+                sensacion: "9. Sensación"
+            };
+
+            let html = '';
+            for (let key in answers) {
+                html += `
+                    <div class="summary-item">
+                        <span>${labels[key]}</span>
+                        <span>${answers[key] || '-'}</span>
+                    </div>
+                `;
+            }
+            summaryList.innerHTML = html;
+        }
+
+        function enviar() {
+            const btnEnviar = document.getElementById('btnEnviar');
+            const btnText = document.getElementById('btnText');
+            const btnSpinner = document.getElementById('btnSpinner');
+
+            btnEnviar.disabled = true;
+            btnText.style.display = 'none';
+            btnSpinner.style.display = 'block';
+
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(function () {
+                        showSuccessState();
+                    })
+                    .withFailureHandler(function (error) {
+                        btnEnviar.disabled = false;
+                        btnText.style.display = 'inline';
+                        btnSpinner.style.display = 'none';
+                        alert("Error al guardar: " + error.message);
+                    })
+                    .guardar(
+                        answers.acreditacion,
+                        answers.lugar,
+                        answers.alimentacion,
+                        answers.volver,
+                        answers.recomendar,
+                        answers.organizacion,
+                        answers.medio,
+                        answers.relevancia,
+                        answers.sensacion
+                    );
+            } else {
+                setTimeout(() => {
+                    showSuccessState();
+                }, 1000);
+            }
+        }
+
+        function showSuccessState() {
+            document.getElementById('confirmTitle').innerText = '¡Muchas gracias!';
+            document.getElementById('confirmDesc').innerText = 'Tus respuestas se han guardado con éxito.';
+            document.getElementById('summaryList').style.display = 'none';
+            document.getElementById('btnEnviar').style.display = 'none';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initProgressBars();
+        });
+    </script>
+
+</body>
+
+</html>
