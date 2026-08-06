@@ -665,33 +665,25 @@
             btnText.style.display = 'none';
             btnSpinner.style.display = 'block';
 
-            if (typeof google !== 'undefined' && google.script && google.script.run) {
-                google.script.run
-                    .withSuccessHandler(function () {
-                        showSuccessState();
-                    })
-                    .withFailureHandler(function (error) {
-                        btnEnviar.disabled = false;
-                        btnText.style.display = 'inline';
-                        btnSpinner.style.display = 'none';
-                        alert("Error al guardar: " + error.message);
-                    })
-                    .guardar(
-                        answers.acreditacion,
-                        answers.lugar,
-                        answers.alimentacion,
-                        answers.volver,
-                        answers.recomendar,
-                        answers.organizacion,
-                        answers.medio,
-                        answers.relevancia,
-                        answers.sensacion
-                    );
-            } else {
-                setTimeout(() => {
+            fetch("https://script.google.com/macros/s/AKfycby4gJW61UVGBgmV0EF96ZBltoMMd1g9HaprsYVjKpp_yLMIJTDurxTNNpVwjrzqv24/exec", {
+                method: "POST",
+                headers: {"Content-Type":"text/plain;charset=utf-8"},
+                body: JSON.stringify(answers)
+            })
+            .then(r=>r.json())
+            .then(data=>{
+                if(data.success){
                     showSuccessState();
-                }, 1000);
-            }
+                }else{
+                    throw new Error(data.error||"Error");
+                }
+            })
+            .catch(error=>{
+                btnEnviar.disabled=false;
+                btnText.style.display='inline';
+                btnSpinner.style.display='none';
+                alert("Error al guardar: "+error);
+            });
         }
 
         function showSuccessState() {
